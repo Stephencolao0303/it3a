@@ -102,4 +102,178 @@ function getFightPools($pdo, $fight_id)
     }
     return $pools;
 }
+// Payout multiplier per 1 peso bet if that side wins (pari-mutuel).
+// If the other side has less money, the house covers the difference,
+// so a winning bet always pays at least 2 x (1 - commission) = 1.8x.
+function getOdds($pools)
+{
+    $total = $pools['meron'] + $pools['wala'];
+    $odds = ['meron' => 0, 'wala' => 0];
 
+    foreach (['meron', 'wala'] as $side) {
+        if ($pools[$side] > 0) {
+            $effectiveTotal = max($total, 2 * $pools[$side]);
+            $odds[$side] = $effectiveTotal * (1 - COMMISSION_RATE) / $pools[$side];
+        }
+    }
+    return $odds;
+}
+
+
+// ---------- Place a bet ----------
+
+// Returns [true|false, message]
+function placeBet($pdo, $user_id, $fight_id, $side, $amount)
+{
+    if (!in_array($side, ['meron', 'wala'], true)) {
+        return [false, 'Choose Meron or Wala.'];
+    }
+    if ($amount < MIN_BET || $amount > MAX_BET) {
+        return [false, 'Bet must be between ' . money(MIN_BET) . ' and ' . money(MAX_BET) . '.'];
+    }
+
+    try {
+        $pdo->beginTransaction();
+
+        // Lock the fight so it cannot be closed while we place the bet
+        $stmt = $pdo->prepare("SELECT fight_status FROM fights WHERE fight_id = ? FOR UPDATE");
+        $stmt->execute([$fight_id]);
+        $status = $stmt->fetchColumn();
+
+        if ($status !== 'open') {
+            $pdo->rollBack();
+            return [false, 'This fight is not open for betting.'];
+        }
+
+        // Lock the user's wallet
+        $stmt = $pdo->prepare("SELECT user_balance FROM users WHERE user_id = ? FOR UPDATE");
+        $stmt->execute([$user_id]);
+        $balance = (float) $stmt->fetchColumn();
+
+        if ($balance < $amount) {
+            $pdo->rollBack();
+            return [false, 'Not enough balance.'];
+        }
+
+        $stmt = $pdo->prepare("SELECT bet_id FROM bets WHERE user_id = ? AND fight_id = ?");
+        $stmt->execute([$user_id, $fight_id]);
+        if ($stmt->fetchColumn()) {
+            $pdo->rollBack();
+            return [false, 'You already placed a bet on this fight.'];
+        }
+
+        $pdo->prepare("UPDATE users SET user_balance = user_balance - ? WHERE user_id = ?")
+            ->execute([$amount, $user_id]);
+
+        $pdo->prepare("INSERT INTO bets (user_id, fight_id, bet_side, bet_amount) VALUES (?, ?, ?, ?)")
+            ->execute([$user_id, $fight_id, $side, $amount]);
+
+        $pdo->commit();
+        return [true, 'Bet placed on ' . sideLabel($side) . ' for ' . money($amount) . '.'];
+
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('placeBet error: ' . $e->getMessage());
+        return [false, 'Something went wrong. Please try again.'];
+    }
+}
+
+
+// ---------- Close betting ----------
+
+function closeBetting($pdo, $fight_id)
+{
+    $stmt = $pdo->prepare("UPDATE fights SET fight_status = 'closed' WHERE fight_id = ? AND fight_status = 'open'");
+    $stmt->execute([$fight_id]);
+    return $stmt->rowCount() === 1;
+}
+
+
+// ---------- Declare result and pay winners ----------
+
+// $result: meron | wala | draw | cancelled
+// Returns [true|false, message]
+function settleFight($pdo, $fight_id, $result, $method)
+{
+    if (!in_array($result, ['meron', 'wala', 'draw', 'cancelled'], true)) {
+        return [false, 'Invalid result.'];
+    }
+
+    try {
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare("SELECT * FROM fights WHERE fight_id = ? FOR UPDATE");
+        $stmt->execute([$fight_id]);
+        $fight = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$fight || !in_array($fight['fight_status'], ['open', 'closed'], true)) {
+            $pdo->rollBack();
+            return [false, 'Fight not found or already settled.'];
+        }
+
+        $stmt = $pdo->prepare("SELECT * FROM bets WHERE fight_id = ? AND bet_status = 'pending'");
+        $stmt->execute([$fight_id]);
+        $bets = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $pools = ['meron' => 0.0, 'wala' => 0.0];
+        foreach ($bets as $b) {
+            $pools[$b['bet_side']] += (float) $b['bet_amount'];
+        }
+        $total = $pools['meron'] + $pools['wala'];
+
+        // Refund everyone for draw, cancelled, or if nobody bet on the winning side
+        $refundAll = ($result === 'draw' || $result === 'cancelled' || $pools[$result] <= 0);
+
+        $updBet = $pdo->prepare("UPDATE bets SET bet_status = ?, bet_payout = ? WHERE bet_id = ?");
+        $updWallet = $pdo->prepare("UPDATE users SET user_balance = user_balance + ? WHERE user_id = ?");
+
+        foreach ($bets as $b) {
+            $amount = (float) $b['bet_amount'];
+
+            if ($refundAll) {
+                $status = 'refunded';
+                $payout = $amount;
+            } elseif ($b['bet_side'] === $result) {
+                $status = 'won';
+
+                // House covers the other side if it has less money than the winning side
+                $effectiveTotal = max($total, 2 * $pools[$result]);
+
+                $payout = round($amount / $pools[$result] * $effectiveTotal * (1 - COMMISSION_RATE), 2);
+            } else {
+                $status = 'lost';
+                $payout = 0;
+            }
+
+            $updBet->execute([$status, $payout, $b['bet_id']]);
+
+            if ($payout > 0) {
+                $updWallet->execute([$payout, $b['user_id']]);
+            }
+        }
+
+        if ($result === 'cancelled') {
+            $pdo->prepare("UPDATE fights SET fight_status = 'cancelled', fight_win_method = 'Cancelled', fight_finished_at = NOW() WHERE fight_id = ?")
+                ->execute([$fight_id]);
+        } else {
+            if ($result === 'draw') {
+                $method = 'Draw';
+            }
+            $pdo->prepare("UPDATE fights SET fight_status = 'finished', fight_winner = ?, fight_win_method = ?, fight_finished_at = NOW() WHERE fight_id = ?")
+                ->execute([$result, $method, $fight_id]);
+        }
+
+        $pdo->commit();
+        return [true, 'Result saved. Bets have been settled.'];
+
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('settleFight error: ' . $e->getMessage());
+        return [false, 'Something went wrong while saving the result.'];
+    }
+}
+?>
