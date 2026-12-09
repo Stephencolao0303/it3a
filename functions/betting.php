@@ -83,3 +83,23 @@ function resultLabel($fight)
     }
     return '-';
 }
+// ---------- Pools and odds ----------
+
+// Total amount bet on each side of a fight
+function getFightPools($pdo, $fight_id)
+{
+    $stmt = $pdo->prepare("
+        SELECT bet_side, SUM(bet_amount) AS total
+        FROM bets
+        WHERE fight_id = ?
+        GROUP BY bet_side
+    ");
+    $stmt->execute([$fight_id]);
+
+    $pools = ['meron' => 0.0, 'wala' => 0.0];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $pools[$row['bet_side']] = (float) $row['total'];
+    }
+    return $pools;
+}
+
