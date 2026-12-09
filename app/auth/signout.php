@@ -11,8 +11,6 @@ if (isset($_SESSION['user_id'])) {
         'logout',
         'success'
     );
-
-    // IMPORTANT: End the database session before destroying PHP session
     endUserSession($pdo);
 }
 

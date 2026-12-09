@@ -1,7 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../config/config.php';
-require_once __DIR__ . '/activity-logger.php';
+require_once(__DIR__ . '/config/config.php');
 
 $user_id = null;
 $user_email = 'test@example.com';
@@ -15,10 +14,8 @@ $success = logActivity(
 );
 
 if ($success) {
-    echo "Activity log inserted successfully!";
+    echo "Activity logged successfully.";
 } else {
     echo "Failed to insert activity log.";
 }
-
-?>  
---commit
+?>
