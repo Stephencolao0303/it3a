@@ -66,3 +66,20 @@ function sideLabel($side)
     return $side === 'meron' ? 'Meron' : 'Wala';
 }
 
+// Text for a finished fight result
+function resultLabel($fight)
+{
+    if ($fight['fight_status'] === 'cancelled') {
+        return 'Cancelled';
+    }
+    if ($fight['fight_winner'] === 'meron') {
+        return 'Meron (' . $fight['meron_name'] . ')';
+    }
+    if ($fight['fight_winner'] === 'wala') {
+        return 'Wala (' . $fight['wala_name'] . ')';
+    }
+    if ($fight['fight_winner'] === 'draw') {
+        return 'Draw';
+    }
+    return '-';
+}
