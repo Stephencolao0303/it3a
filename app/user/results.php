@@ -92,4 +92,4 @@ $records = $pdo->query("
 </table>
 
 </body>
-</html>
+</html> 
