@@ -7,9 +7,10 @@ require_once __DIR__ . '/../functions/auth.php';
 require_once __DIR__ . '/../functions/redirect.php';
 require_once __DIR__ . '/../functions/sessions.php';
 require_once(__DIR__ . '/../functions/csrf.php');
+require_once __DIR__ . '/../functions/betting.php';
 // define('','');
 
-define('BASE_URL', 'http://localhost/it3a');
+define('BASE_URL', 'http://localhost/it3a-main');
 
 define('DB_HOST', 'localhost');
 
@@ -27,7 +28,7 @@ try {
 
     $pdo = new PDO(
 
-        "mysql:host=" . DB_HOST . ";port=3307;dbname=" . DB_NAME,
+        "mysql:host=" . DB_HOST . ";port=3306;dbname=" . DB_NAME,
 
         DB_USER,
 

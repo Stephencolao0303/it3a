@@ -1,26 +1,16 @@
+
 <?php
 
-require_once __DIR__ . '/../../config/config.php';
+require '../../config/config.php';
+
 
 requireRole('admin');
 
-logActivity(
-    $pdo,
-    $_SESSION['user_id'],
-    $_SESSION['user_email'],
-    'view_activity_logs'
-);
-
-// query #3 Get all activity logs
-
+// Get activity logs
 $stmt = $pdo->query("
-
     SELECT *
-
     FROM activity_logs
-
     ORDER BY activity_log_created_at DESC
-
 ");
 
 $activities = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -28,89 +18,124 @@ $activities = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
-
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Admin</title>
+    <title>Admin Panel</title>
 
+    <link rel="stylesheet" href="admin.css">
 </head>
 
 <body>
 
-    <h1>Hello Admin</h1>
+    <div class="admin-container">
 
-    <a href="<?php echo BASE_URL; ?>/auth/signout.php">Sign Out</a>
+        <!-- Header -->
+        <div class="admin-header">
 
-    <table border="1">
+            <div>
+                <h1>Welcome Admin</h1>
+            </div>
 
-        <thead>
+            
+            <a href="../auth/signout.php" class="signout-btn">
+            Sign Out
+            </a>
 
-            <tr>
 
-                <th>ID</th>
-                <th>User ID</th>
-                <th>Email</th>
-                <th>Action</th>
-                <th>Status</th>
-                <th>IP Address</th>
-                <th>User Agent</th>
-                <th>Timestamp</th>
+        </div>
 
-            </tr>
 
-        </thead>
+        <p><a href="wallet.php">Manage User Wallets</a></p>
 
-        <tbody>
+        <!-- Activity Logs Table -->
+        <div class="table-container">
 
-            <?php foreach ($activities as $activity): ?>
+            <table class="activity-table">
 
-                <tr>
+                <thead>
+                    <tr>
+                        <th>Record ID</th>
+                        <th>User ID</th>
+                        <th>User Email</th>
+                        <th>Action</th>
+                        <th>Status</th>
+                        <th>IP Address</th>
+                        <th>User Agent</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
 
-                    <td>
-                        <?= htmlspecialchars($activity['activity_log_id'] ?? '') ?>
-                    </td>
+                <tbody>
 
-                    <td>
-                        <?= htmlspecialchars($activity['user_id'] ?? '') ?>
-                    </td>
+                    <?php if (empty($activities)): ?>
 
-                    <td>
-                        <?= htmlspecialchars($activity['user_email'] ?? '') ?>
-                    </td>
+                        <tr>
+                            <td colspan="8" class="no-data">
+                                No activity logs found.
+                            </td>
+                        </tr>
 
-                    <td>
-                        <?= htmlspecialchars($activity['activity_log_action'] ?? '') ?>
-                    </td>
+                    <?php else: ?>
 
-                    <td>
-                        <?= htmlspecialchars($activity['activity_log_status'] ?? '') ?>
-                    </td>
+                        <?php foreach ($activities as $activity): ?>
 
-                    <td>
-                        <?= htmlspecialchars($activity['activity_log_ip_address'] ?? '') ?>
-                    </td>
+                            <tr>
 
-                    <td>
-                        <?= htmlspecialchars($activity['activity_log_user_agent'] ?? '') ?>
-                    </td>
+                                <td>
+                                    <?= htmlspecialchars($activity['activity_log_id']) ?>
+                                </td>
 
-                    <td>
-                        <?= htmlspecialchars($activity['activity_log_created_at'] ?? '') ?>
-                    </td>
+                                <td>
+                                    <?= htmlspecialchars($activity['user_id']) ?>
+                                </td>
 
-                </tr>
+                                <td>
+                                    <?= htmlspecialchars($activity['user_email']) ?>
+                                </td>
 
-            <?php endforeach; ?>
+                                <td>
+                                    <?= htmlspecialchars($activity['activity_log_action']) ?>
+                                </td>
 
-        </tbody>
+                                <td>
+                                    <?php
+                                    $status = strtolower($activity['activity_log_status']);
+                                    ?>
 
-    </table>
+                                    <span class="status <?= htmlspecialchars($status) ?>">
+                                        <?= htmlspecialchars($activity['activity_log_status']) ?>
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <?= htmlspecialchars($activity['activity_log_ip_address']) ?>
+                                </td>
+
+                                <td class="user-agent">
+                                    <?= htmlspecialchars($activity['activity_log_user_agent']) ?>
+                                </td>
+
+                                <td>
+                                    <?= htmlspecialchars($activity['activity_log_created_at']) ?>
+                                </td>
+
+                            </tr>
+
+                        <?php endforeach; ?>
+
+                    <?php endif; ?>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
 
 </body>
 

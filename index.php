@@ -18,6 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $login = trim($_POST['login'] ?? '');
     $password = $_POST['password'] ?? '';
 
+    requireCsrfToken();
     if ($login === '' || $password === '') {
 
         $error = 'Invalid login credentials';
