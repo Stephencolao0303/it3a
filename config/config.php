@@ -1,59 +1,57 @@
-    <?php
 
-    session_start();
+<?php
+session_start();
 
-    require_once __DIR__ . '/../functions/activity.php';
-    require_once __DIR__ . '/../functions/auth.php';
-    require_once __DIR__ . '/../functions/redirect.php';
-    require_once __DIR__ . '/../functions/sessions.php';
-    require_once __DIR__ . '/../functions/csrf.php';
-    require_once(__DIR__ . '/../vendor/autoload.php');
-    // define('','');
+require_once __DIR__ . '/../functions/activity.php';
+require_once __DIR__ . '/../functions/auth.php';
+require_once __DIR__ . '/../functions/redirect.php';
+require_once __DIR__ . '/../functions/sessions.php';
+require_once __DIR__ . '/../functions/csrf.php';
+require_once __DIR__ . '/../functions/csv.php';
+require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../functions/flash.php';
 
-$dotenv = Dotenv\Dotenv::createImmutable(__DIR__ . '/../');
+$dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__));
 $dotenv->load();
 
-if (empty($_ENV['DB_HOST']) || empty($_ENV['DB_NAME']) || empty($_ENV['DB_USER'])) {
+// Base URL
+define('BASE_URL', 'http://localhost/it3a-main');
+
+// Database configuration
+if (
+    empty($_ENV['DB_HOST']) ||
+    empty($_ENV['DB_NAME']) ||
+    empty($_ENV['DB_USER'])
+) {
     die('Configuration Error: Please check your .env file.');
 }
-    define('BASE_URL', 'http://localhost/it3a-main');
 
-    define('DB_HOST', 'localhost');
+define('DB_HOST', $_ENV['DB_HOST']);
+define('DB_NAME', $_ENV['DB_NAME']);
+define('DB_USER', $_ENV['DB_USER']);
+define('DB_PASS', $_ENV['DB_PASS'] ?? '');
 
-    define('DB_NAME', 'it3a_lab_db');
+// Google OAuth configuration
+define('GOOGLE_CLIENT_ID', $_ENV['GOOGLE_CLIENT_ID'] ?? '');
+define('GOOGLE_CLIENT_SECRET', $_ENV['GOOGLE_CLIENT_SECRET'] ?? '');
 
-    define('DB_USER', 'root');
+define(
+    'GOOGLE_REDIRECT_URI',
+    $_ENV['GOOGLE_REDIRECT_URI'] ?? BASE_URL . '/auth/google-callback.php'
+);
 
-    define('DB_PASS', '');
+// Database connection
+try {
+    $pdo = new PDO(
+        "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=utf8mb4",
+        DB_USER,
+        DB_PASS,
+        [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+        ]
+    );
 
-    $user_id = "root" ?? null;
-
-    $user_email = "root" ?? null;
-
-    try {   
-
-        $pdo = new PDO(
-
-            "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME,
-
-            DB_USER,
-
-            DB_PASS,
-
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-
-        );
-
-        /*
-        //echo ("Connection Successful");
-        //echo ($user_id . $user_email . 'connect_db' . 'success');
-        //logActivity($pdo, $user_id, $user_email, 'connect_db', 'success');
-        */
-
-    } catch (PDOException $e) { 
-
-        die("Connection failed: " . $e->getMessage());
-
-    }
-
-    ?>
+} catch (PDOException $e) {
+    die("Connection Failed: " . $e->getMessage());
+}
