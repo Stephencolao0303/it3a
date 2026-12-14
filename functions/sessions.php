@@ -1,3 +1,4 @@
+
 <?php
 // start user session
 function startUserSession($pdo)
@@ -28,7 +29,6 @@ function startUserSession($pdo)
 
 // end user session
 
-
 function endUserSession($pdo)
 {
     if (!isset($_SESSION['session_id'])) {
@@ -40,37 +40,19 @@ function endUserSession($pdo)
     $stmt = $pdo->prepare("
         UPDATE user_sessions
         SET
-            session_end_time = NOW(),
+            session_end = NOW(),
             session_duration = TIMESTAMPDIFF(
                 SECOND,
                 session_start,
                 NOW()
             )
         WHERE session_id = :session_id
-          AND session_end_time IS NULL
+          AND session_end IS NULL
     ");
 
     return $stmt->execute([
         'session_id' => $session_id
     ]);
-}
-
-// function to check if user is already logged in
-function hasActiveUserSession($pdo, $user_id)
-{
-    $stmt = $pdo->prepare("
-        SELECT session_id
-        FROM user_sessions
-        WHERE user_id = :user_id
-        AND session_end_time IS NULL
-        LIMIT 1
-    ");
-
-    $stmt->execute([
-        'user_id' => $user_id
-    ]);
-
-    return (bool) $stmt->fetchColumn();
 }
 
 function checkSessionTimeout()
@@ -105,6 +87,5 @@ function checkSessionTimeout()
 
     $_SESSION['last_activity'] = time();
 }
-
 
 ?>

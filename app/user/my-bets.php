@@ -101,3 +101,4 @@ foreach ($bets as $b) {
 
 </body>
 </html>
+

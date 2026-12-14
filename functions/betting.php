@@ -1,10 +1,10 @@
 <?php
-// Simulation settings (virtual money only)
-const COMMISSION_RATE = 0.10;   // 10% of the pool is kept by the house
+//(virtual money only)
+const COMMISSION_RATE = 0.10;   
 const MIN_BET = 10;
 const MAX_BET = 5000;
 
-const CURRENCY = '₱';   // change to 'PHP ' if you prefer text
+const CURRENCY = '₱';   
 
 // Format an amount as pesos. $signed = true adds a + or - sign.
 function money($amount, $signed = false)
@@ -18,8 +18,6 @@ function money($amount, $signed = false)
     return CURRENCY . $formatted;
 }
 
-
-// ---------- Small helpers ----------
 
 function csrfToken()
 {

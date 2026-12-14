@@ -1,5 +1,5 @@
 <?php $myBalance = getBalance($pdo, $_SESSION['user_id']); ?>
-<h1>Meron / Wala Betting (Simulation)</h1>
+<h1>Meron / Wala Betting</h1>
 <p>
     Logged in as <strong><?= htmlspecialchars($_SESSION['user_username']) ?></strong>
     | Balance: <strong><?= number_format($myBalance, 2) ?> points</strong>
