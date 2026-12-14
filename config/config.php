@@ -9,6 +9,7 @@ require_once __DIR__ . '/../functions/sessions.php';
 require_once __DIR__ . '/../functions/csrf.php';
 require_once __DIR__ . '/../functions/csv.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../functions/betting.php';
 require_once __DIR__ . '/../functions/flash.php';
 
 $dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__));

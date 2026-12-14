@@ -1,30 +1,15 @@
 
 <?php
 
-function setFlash($type, $message)
+function setFlash($message)
 {
-    $_SESSION['flash'][$type] = $message;
+    $_SESSION['flash'] = $message;
 }
 
-function popFlash($type = null)
+function popFlash()
 {
-    if (!isset($_SESSION['flash'])) {
-        return null;
-    }
-
-    if ($type !== null) {
-        $message = $_SESSION['flash'][$type] ?? null;
-        unset($_SESSION['flash'][$type]);
-
-        if (empty($_SESSION['flash'])) {
-            unset($_SESSION['flash']);
-        }
-
-        return $message;
-    }
-
-    $messages = $_SESSION['flash'];
+    $message = $_SESSION['flash'] ?? '';
     unset($_SESSION['flash']);
 
-    return $messages;
+    return $message;
 }
