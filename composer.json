@@ -1,5 +1,9 @@
 {
+    "name": "it3a/meron-wala-betting",
+    "description": "Meron/Wala Betting",
+    "type": "project",
     "require": {
-        "vlucas/phpdotenv": "^5.8"
+        "vlucas/phpdotenv": "^5.8",
+        "google/apiclient": "^2.20"
     }
 }
